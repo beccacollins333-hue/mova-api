@@ -468,10 +468,13 @@ router.post('/generate-instances', async (req, res, next) => {
   try {
     const { days_ahead = 14 } = req.body;
     const scheduleRows = await db.query(`
-      SELECT s.*, c.name as class_name, c.studio_id
+      SELECT s.*, c.name as class_name, c.studio_id, c.max_capacity, c.credit_cost as class_credit_cost,
+             st.credit_cost as studio_credit_cost
       FROM schedules s
       JOIN classes c ON s.class_id = c.id
+      JOIN studios st ON c.studio_id = st.id
       WHERE c.is_active = true AND s.is_recurring = true AND s.is_cancelled = false
+      AND st.is_active = true
     `);
 
     let created = 0;
@@ -483,19 +486,20 @@ router.post('/generate-instances', async (req, res, next) => {
         if (date.getDay() !== schedule.day_of_week) continue;
 
         const dateStr = date.toISOString().split('T')[0];
-        const existing = await db.query(
-          'SELECT id FROM class_instances WHERE class_id = $1 AND date = $2',
-          [schedule.class_id, dateStr]
-        );
-        if (existing.rows.length > 0) continue;
+        const capacity = schedule.override_capacity || schedule.max_capacity;
+        const creditCost = schedule.override_credit_cost || schedule.class_credit_cost || schedule.studio_credit_cost;
 
-        await db.query(
-          `INSERT INTO class_instances (class_id, studio_id, date, start_time, end_time, max_spots, credit_cost, status)
-           SELECT c.id, c.studio_id, $1, $2, $3, COALESCE($4, c.max_spots), COALESCE($5, c.credit_cost), 'scheduled'
-           FROM classes c WHERE c.id = $6`,
-          [dateStr, schedule.start_time, schedule.end_time, schedule.override_capacity, schedule.override_credit_cost, schedule.class_id]
-        );
-        created++;
+        try {
+          await db.query(
+            `INSERT INTO class_instances (schedule_id, class_id, studio_id, date, start_time, end_time, capacity, credit_cost, status, is_peak, base_credit_cost, peak_multiplier)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'scheduled', false, $8, 1.0)
+             ON CONFLICT (schedule_id, date) DO NOTHING`,
+            [schedule.id, schedule.class_id, schedule.studio_id, dateStr, schedule.start_time, schedule.end_time, capacity, creditCost]
+          );
+          created++;
+        } catch (err) {
+          // Skip duplicates
+        }
       }
     }
     res.json({ message: `Generated ${created} class instances for ${days_ahead} days ahead` });

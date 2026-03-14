@@ -134,10 +134,13 @@ CREATE TABLE classes (
     name VARCHAR(255) NOT NULL,
     description TEXT,
     instructor_name VARCHAR(255),
+    instructor_bio TEXT,
     category VARCHAR(100),
     credit_cost INTEGER,
     max_capacity INTEGER NOT NULL DEFAULT 20,
     duration_minutes INTEGER NOT NULL DEFAULT 60,
+    difficulty_level VARCHAR(20) DEFAULT 'all_levels',
+    image_url TEXT,
     is_active BOOLEAN NOT NULL DEFAULT true,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -175,6 +178,9 @@ CREATE TABLE class_instances (
     spots_booked INTEGER NOT NULL DEFAULT 0,
     credit_cost INTEGER NOT NULL,
     status class_instance_status NOT NULL DEFAULT 'scheduled',
+    is_peak BOOLEAN DEFAULT false,
+    base_credit_cost INTEGER,
+    peak_multiplier DECIMAL DEFAULT 1.0,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE(schedule_id, date)
 );
@@ -187,6 +193,8 @@ CREATE TABLE bookings (
     studio_id UUID NOT NULL REFERENCES studios(id),
     credits_charged INTEGER NOT NULL,
     status booking_status NOT NULL DEFAULT 'confirmed',
+    cancellation_deadline TIMESTAMPTZ,
+    late_cancelled BOOLEAN DEFAULT false,
     checked_in_at TIMESTAMPTZ,
     cancelled_at TIMESTAMPTZ,
     cancellation_fee_charged INTEGER NOT NULL DEFAULT 0,
