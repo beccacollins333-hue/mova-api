@@ -18,7 +18,7 @@ router.get('/upcoming', async (req, res, next) => {
              c.id as class_id, c.name, c.instructor_name, c.category,
              c.duration_minutes, c.description,
              s.id as studio_id, s.name as studio_name, s.slug as studio_slug,
-             s.address, s.logo_url, s.latitude, s.longitude
+             s.address, s.logo_url, s.cover_image_url as studio_cover_image_url, s.latitude, s.longitude
       FROM class_instances ci
       JOIN classes c ON ci.class_id = c.id
       JOIN studios s ON ci.studio_id = s.id
@@ -66,7 +66,7 @@ router.get('/by-date', async (req, res, next) => {
              c.id as class_id, c.name, c.instructor_name, c.category,
              c.duration_minutes, c.description,
              s.id as studio_id, s.name as studio_name, s.slug as studio_slug,
-             s.address, s.logo_url, s.latitude, s.longitude
+             s.address, s.logo_url, s.cover_image_url as studio_cover_image_url, s.latitude, s.longitude
       FROM class_instances ci
       JOIN classes c ON ci.class_id = c.id
       JOIN studios s ON ci.studio_id = s.id
@@ -116,7 +116,7 @@ router.get('/recommended', authenticate, async (req, res, next) => {
              c.id as class_id, c.name, c.instructor_name, c.category,
              c.duration_minutes, c.difficulty_level,
              s.id as studio_id, s.name as studio_name, s.slug as studio_slug,
-             s.address, s.logo_url,
+             s.address, s.logo_url, s.cover_image_url as studio_cover_image_url,
              CASE
                WHEN s.id = ANY($1::uuid[]) THEN 2
                ELSE 0
