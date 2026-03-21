@@ -491,8 +491,8 @@ router.post('/generate-instances', async (req, res, next) => {
 
         try {
           await db.query(
-            `INSERT INTO class_instances (schedule_id, class_id, studio_id, date, start_time, end_time, capacity, credit_cost, status, is_peak, base_credit_cost, peak_multiplier)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'scheduled', false, $8, 1.0)
+            `INSERT INTO class_instances (schedule_id, class_id, studio_id, date, start_time, end_time, capacity, credit_cost)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
              ON CONFLICT (schedule_id, date) DO NOTHING`,
             [schedule.id, schedule.class_id, schedule.studio_id, dateStr, schedule.start_time, schedule.end_time, capacity, creditCost]
           );
